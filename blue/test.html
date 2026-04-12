@@ -43,7 +43,7 @@
   <script>
     window.BlueConfig = {
       pageId: "home",
-      apiUrl: "http://localhost:3000"
+      apiUrl: window.location.origin
     };
 
     function switchPage(id) {
@@ -70,10 +70,10 @@
 
       var script = document.createElement("script");
       script.id = "blue-widget-script";
-      script.src = "http://localhost:3000/widget/blue.js?t=" + Date.now();
+      script.src = "" + window.location.origin + "/widget/blue.js?t=" + Date.now();
       document.body.appendChild(script);
     }
   </script>
-  <script id="blue-widget-script" src="http://localhost:3000/widget/blue.js"></script>
+  <script id="blue-widget-script" src="" + window.location.origin + "/widget/blue.js"></script>
 </body>
 </html>

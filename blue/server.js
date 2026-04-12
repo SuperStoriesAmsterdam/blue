@@ -315,8 +315,21 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // ── GET / — Health check ──
-  if (req.method === 'GET' && req.url === '/') {
+  // ── GET /health — Health check ──
+  if (req.method === 'GET' && req.url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'ok', service: 'Blue — Denim City Concierge' }));
+    return;
+  }
+
+  // ── GET / or /test — Test page ──
+  if (req.method === 'GET' && (req.url === '/' || req.url === '/test')) {
+    const testPath = path.join(__dirname, 'test.html');
+    if (fs.existsSync(testPath)) {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end(fs.readFileSync(testPath));
+      return;
+    }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: 'ok', service: 'Blue — Denim City Concierge' }));
     return;
