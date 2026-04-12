@@ -40,13 +40,13 @@
   }
 
   .card {
-    /* A7-ish: 105mm x 74mm — slightly larger than a business card */
-    width: 105mm;
-    height: 74mm;
+    /* A6: 148mm x 105mm */
+    width: 148mm;
+    height: 105mm;
     background: #FFE0DB;
     border: 1px solid #0000A5;
     box-sizing: border-box;
-    padding: 7mm 8mm 6mm;
+    padding: 10mm 12mm;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -56,24 +56,33 @@
     overflow: hidden;
   }
 
-  /* ── Typography ── */
+  /* ── Top section: brand ── */
   .card-header {
     text-align: center;
   }
   .brand-name {
-    font-size: 11pt;
+    font-size: 16pt;
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     margin: 0;
-    line-height: 1.2;
+    line-height: 1.1;
+  }
+  .brand-name .ams {
+    color: #FF2B2B;
+  }
+  .accent-line {
+    width: 16mm;
+    height: 0.6mm;
+    background: #FF2B2B;
+    margin: 3mm auto;
   }
   .tagline {
-    font-size: 7pt;
+    font-size: 10pt;
     font-weight: 400;
-    letter-spacing: 0.04em;
-    margin: 2mm 0 0;
-    line-height: 1.3;
+    letter-spacing: 0.02em;
+    margin: 0;
+    line-height: 1.4;
     font-style: italic;
   }
 
@@ -81,7 +90,7 @@
   .qr-section {
     display: flex;
     justify-content: center;
-    gap: 10mm;
+    gap: 16mm;
     align-items: flex-end;
   }
   .qr-block {
@@ -90,31 +99,33 @@
     align-items: center;
   }
   .qr-block img {
-    width: 22mm;
-    height: 22mm;
+    width: 32mm;
+    height: 32mm;
     display: block;
-    /* No border-radius per brand rules */
   }
   .qr-label {
-    font-size: 6.5pt;
+    font-size: 8pt;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    margin-top: 1.5mm;
+    margin-top: 2mm;
     text-align: center;
   }
 
-  /* ── Accent line ── */
-  .accent-line {
-    width: 12mm;
-    height: 0.6mm;
-    background: #FF2B2B;
-    margin: 0 auto;
+  /* ── Footer ── */
+  .card-footer {
+    text-align: center;
+    font-size: 7pt;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.5;
+    margin: 0;
   }
 
   /* ── Cutting guide on screen ── */
   .cutting-guide {
     position: relative;
+    display: inline-block;
   }
   .cutting-guide::before {
     content: "";
@@ -132,8 +143,8 @@
      ══════════════════════════════ */
   @media print {
     @page {
-      size: auto;
-      margin: 15mm;
+      size: A6 landscape;
+      margin: 0;
     }
 
     body {
@@ -152,39 +163,16 @@
     }
 
     .card {
+      width: 148mm;
+      height: 105mm;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
       color-adjust: exact;
-      border: 0.5pt solid #0000A5;
+      border: none;
     }
 
-    /* Trim marks at corners */
     .cutting-guide::before {
       display: none;
-    }
-    .cutting-guide::after {
-      content: "";
-      position: absolute;
-      top: -4mm;
-      left: -4mm;
-      right: -4mm;
-      bottom: -4mm;
-      border: none;
-      /* Corner crop marks via box-shadow trick */
-      background:
-        /* top-left */
-        linear-gradient(#999, #999) 0 0 / 0.3pt 3mm no-repeat,
-        linear-gradient(#999, #999) 0 0 / 3mm 0.3pt no-repeat,
-        /* top-right */
-        linear-gradient(#999, #999) 100% 0 / 0.3pt 3mm no-repeat,
-        linear-gradient(#999, #999) 100% 0 / 3mm 0.3pt no-repeat,
-        /* bottom-left */
-        linear-gradient(#999, #999) 0 100% / 0.3pt 3mm no-repeat,
-        linear-gradient(#999, #999) 0 100% / 3mm 0.3pt no-repeat,
-        /* bottom-right */
-        linear-gradient(#999, #999) 100% 100% / 0.3pt 3mm no-repeat,
-        linear-gradient(#999, #999) 100% 100% / 3mm 0.3pt no-repeat;
-      pointer-events: none;
     }
   }
 </style>
@@ -193,28 +181,26 @@
 
 <!-- Screen-only instructions -->
 <div class="print-instructions">
-  <h2>Denim City Review Card</h2>
+  <h2>Denim City Review Card — A6</h2>
   <p>
-    A physical card handed to guests after tours, workshops, and at events
-    like the Denim Leadership Breakfast. Two QR codes link directly to
-    Google Reviews and TripAdvisor.
+    A physical card handed to guests after tours, workshops, and at events.
+    Two QR codes link directly to Google Reviews and TripAdvisor.
   </p>
   <ul>
-    <li>Print on thick card stock (300gsm+ recommended) for a premium feel.</li>
-    <li>Use <strong>File &rarr; Print</strong> (Cmd+P / Ctrl+P). Set scale to 100%.</li>
-    <li>Enable "Background graphics" or "Print backgrounds" in your print dialog.</li>
-    <li>Cut along the card border. Crop marks appear in the print output.</li>
-    <li>Card size: 105 &times; 74 mm (slightly larger than a standard business card).</li>
+    <li>Print on thick card stock (300gsm+ recommended).</li>
+    <li><strong>File &rarr; Print</strong> (Cmd+P). Set page size to A6 landscape or scale to fit.</li>
+    <li>Enable "Background graphics" / "Print backgrounds" in your print dialog.</li>
+    <li>Card size: 148 &times; 105 mm (A6).</li>
   </ul>
 </div>
 
 <!-- The card -->
 <div class="card-wrapper">
-  <div class="cutting-guide" style="position:relative; display:inline-block;">
+  <div class="cutting-guide">
     <div class="card">
 
       <div class="card-header">
-        <p class="brand-name">Denim City Amsterdam</p>
+        <p class="brand-name">Denim City <span class="ams">AMS</span></p>
         <div class="accent-line"></div>
         <p class="tagline">Denim City is fuelled by love. Share yours.</p>
       </div>
@@ -222,19 +208,21 @@
       <div class="qr-section">
         <div class="qr-block">
           <img
-            src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=12-00-CC&bgcolor=FF-E0-DB&data=https%3A%2F%2Fwww.google.com%2Fsearch%3Fsca_esv%3Dcfbf2bcf1de0a7ba%26rlz%3D1C5CHFA_enNL991NL991%26sxsrf%3DANbL-n5kGsoN1VSBgPBeeV4jxpRbd9bHAA%3A1775999037061%26si%3DAL3DRZEsmMGCryMMFSHJ3StBhOdZ2-6yYkXd_doETEE1OR-qOZras24WuFf6-vbHFHUDfO5xwG5YrVfiZKGm6XZv_be3PoDhAtePScKBYaaXJLDzFetPC8XSW0iuZJcU5uixcoe4WPyl%26q%3DDenim%2BCity%2BReviews%26sa%3DX%26ved%3D2ahUKEwj3yub9r-iTAxUT0wIHHTpnGZQQ0bkNegQIORAH%26biw%3D1553%26bih%3D756%26dpr%3D2"
+            src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&color=00-00-A5&bgcolor=FF-E0-DB&data=https%3A%2F%2Fwww.google.com%2Fsearch%3Fsca_esv%3Dcfbf2bcf1de0a7ba%26rlz%3D1C5CHFA_enNL991NL991%26sxsrf%3DANbL-n5kGsoN1VSBgPBeeV4jxpRbd9bHAA%3A1775999037061%26si%3DAL3DRZEsmMGCryMMFSHJ3StBhOdZ2-6yYkXd_doETEE1OR-qOZras24WuFf6-vbHFHUDfO5xwG5YrVfiZKGm6XZv_be3PoDhAtePScKBYaaXJLDzFetPC8XSW0iuZJcU5uixcoe4WPyl%26q%3DDenim%2BCity%2BReviews%26sa%3DX%26ved%3D2ahUKEwj3yub9r-iTAxUT0wIHHTpnGZQQ0bkNegQIORAH%26biw%3D1553%26bih%3D756%26dpr%3D2"
             alt="Google Reviews QR Code"
           >
           <span class="qr-label">Google</span>
         </div>
         <div class="qr-block">
           <img
-            src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=12-00-CC&bgcolor=FF-E0-DB&data=https%3A%2F%2Fwww.tripadvisor.com%2FAttraction_Review-g188590-d34025739-Reviews-Denim_City_AMS-Amsterdam_North_Holland_Province.html"
+            src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&color=00-00-A5&bgcolor=FF-E0-DB&data=https%3A%2F%2Fwww.tripadvisor.com%2FAttraction_Review-g188590-d34025739-Reviews-Denim_City_AMS-Amsterdam_North_Holland_Province.html"
             alt="TripAdvisor Reviews QR Code"
           >
           <span class="qr-label">TripAdvisor</span>
         </div>
       </div>
+
+      <p class="card-footer">Hannie Dankbaarpassage 22 — De Hallen — Amsterdam</p>
 
     </div>
   </div>
