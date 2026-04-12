@@ -1,0 +1,12 @@
+{
+  "name": "blue-denim-city-concierge",
+  "version": "1.0.0",
+  "description": "Blue — AI concierge for Denim City Amsterdam",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

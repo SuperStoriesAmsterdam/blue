@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blue — Test Page</title>
+  <style>
+    body { font-family: -apple-system, system-ui, sans-serif; max-width: 700px; margin: 60px auto; padding: 0 20px; color: #1B2A4A; }
+    h1 { font-size: 28px; }
+    p { line-height: 1.6; color: #555; }
+    .page-switcher { margin: 30px 0; }
+    .page-switcher button {
+      padding: 8px 16px; margin: 4px; border: 1px solid #ddd; border-radius: 8px;
+      background: #fff; cursor: pointer; font-size: 14px; font-family: inherit;
+    }
+    .page-switcher button:hover { background: #F0F0F5; }
+    .page-switcher button.active { background: #1B2A4A; color: #fff; border-color: #1B2A4A; }
+    .current { margin-top: 10px; font-size: 13px; color: #888; }
+  </style>
+</head>
+<body>
+  <h1>Denim City — Blue Test Page</h1>
+  <p>This page simulates the Denim City website. Use the buttons below to switch page context — Blue's opening line and knowledge will adapt.</p>
+
+  <div class="page-switcher">
+    <button onclick="switchPage('home')" class="active">Home</button>
+    <button onclick="switchPage('tours')">Tours</button>
+    <button onclick="switchPage('workshops')">Workshops</button>
+    <button onclick="switchPage('repair')">Repair</button>
+    <button onclick="switchPage('brands')">Brands</button>
+    <button onclick="switchPage('education')">Education</button>
+    <button onclick="switchPage('lab')">Lab</button>
+    <button onclick="switchPage('shop')">Shop</button>
+    <button onclick="switchPage('incubator')">Incubator</button>
+    <button onclick="switchPage('sustainability')">Sustainability</button>
+    <button onclick="switchPage('events')">Events</button>
+    <button onclick="switchPage('about')">About</button>
+    <button onclick="switchPage('contact')">Contact</button>
+    <button onclick="switchPage('collaborate')">Collaborate</button>
+  </div>
+  <p class="current">Current page: <strong id="current-page">home</strong> — click the chat bubble to start a conversation.</p>
+
+  <script>
+    window.BlueConfig = {
+      pageId: "home",
+      apiUrl: "http://localhost:3000"
+    };
+
+    function switchPage(id) {
+      // Update config
+      window.BlueConfig.pageId = id;
+
+      // Update UI
+      document.getElementById("current-page").textContent = id;
+      document.querySelectorAll(".page-switcher button").forEach(function (btn) {
+        btn.classList.toggle("active", btn.textContent.toLowerCase() === id);
+      });
+
+      // Reload widget by removing and re-adding the script
+      var old = document.getElementById("blue-widget-script");
+      if (old) old.remove();
+
+      // Remove existing widget DOM
+      document.querySelectorAll(".blue-launcher, .blue-window").forEach(function (el) { el.remove(); });
+
+      // Remove existing widget styles
+      document.querySelectorAll("style").forEach(function (s) {
+        if (s.textContent.indexOf("blue-launcher") !== -1) s.remove();
+      });
+
+      var script = document.createElement("script");
+      script.id = "blue-widget-script";
+      script.src = "http://localhost:3000/widget/blue.js?t=" + Date.now();
+      document.body.appendChild(script);
+    }
+  </script>
+  <script id="blue-widget-script" src="http://localhost:3000/widget/blue.js"></script>
+</body>
+</html>
