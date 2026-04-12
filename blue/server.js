@@ -15,8 +15,11 @@ if (!API_KEY) {
 
 // ── Load system prompt and denim knowledge at startup ──
 
+// Try same directory first (Docker), then parent directory (local dev)
+const promptPathLocal = path.join(__dirname, '..', 'system-prompt.md');
+const promptPathDocker = path.join(__dirname, 'system-prompt.md');
 const systemPromptTemplate = fs.readFileSync(
-  path.join(__dirname, '..', 'system-prompt.md'),
+  fs.existsSync(promptPathDocker) ? promptPathDocker : promptPathLocal,
   'utf-8'
 );
 
