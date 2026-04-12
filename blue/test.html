@@ -74,6 +74,13 @@
       document.body.appendChild(script);
     }
   </script>
-  <script id="blue-widget-script" src="" + window.location.origin + "/widget/blue.js"></script>
+  <script>
+    (function() {
+      var s = document.createElement("script");
+      s.id = "blue-widget-script";
+      s.src = window.location.origin + "/widget/blue.js";
+      document.body.appendChild(s);
+    })();
+  </script>
 </body>
 </html>
