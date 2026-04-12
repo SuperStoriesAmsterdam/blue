@@ -19,16 +19,15 @@
 
   // ── Colors — Denim City palette ──
   var C = {
-    primary: "#1B2A4A",    // deep indigo
-    primaryLight: "#2C3E6B",
-    bubble: "#F0F0F5",
-    bubbleText: "#1B2A4A",
+    primary: "#1200CC",    // DC Blue
+    bubble: "#FFE0DB",     // DC Pink
+    bubbleText: "#1200CC", // DC Blue
     white: "#ffffff",
-    border: "#E0E0E0",
-    consent: "#F8F8FA",
-    consentText: "#888888",
-    error: "#C00000",
-    errorBg: "#FFF3F3"
+    border: "#1200CC20",   // DC Blue at low opacity
+    consent: "#FFE0DB",    // DC Pink
+    consentText: "#1200CC99", // DC Blue at 60%
+    error: "#FF2B2B",      // DC Red
+    errorBg: "#FFE0DB"     // DC Pink
   };
 
   // ── Styles ──
