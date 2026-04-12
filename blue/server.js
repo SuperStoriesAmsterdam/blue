@@ -301,7 +301,7 @@ const server = http.createServer((req, res) => {
   }
 
   // ── GET /widget/blue.js — Serve the widget ──
-  if (req.method === 'GET' && req.url === '/widget/blue.js') {
+  if (req.method === 'GET' && req.url.startsWith('/widget/blue.js')) {
     const filePath = path.join(__dirname, 'widget', 'blue.js');
     fs.readFile(filePath, (err, data) => {
       if (err) {
