@@ -12,7 +12,7 @@
 
 Blue is de AI-concierge van Denim City. Een chatwidget op de Denim City website die bezoekers helpt, vragen beantwoordt, en leads routeert — in de stem van Denim City.
 
-Blue vervangt 12 aparte funnels. In plaats van 12 landingspagina's voor 12 verschillende bezoekerstypen is er één gesprek. Blue herkent zelf wie er tegenover zit en past het gesprek daarop aan — precies zoals een goede verkoper in de winkel.
+Blue vervangt 13 aparte funnels. In plaats van 13 landingspagina's voor 13 verschillende bezoekerstypen is er één gesprek. Blue herkent zelf wie er tegenover zit en past het gesprek daarop aan — precies zoals een goede verkoper in de winkel.
 
 ### Kernprincipe
 
@@ -26,7 +26,7 @@ Blue is geen generieke chatbot. Blue klinkt als Denim City — warm, kundig, onp
 
 ## 2. Wie praat er met Blue?
 
-### 12 ICPs (Ideal Customer Profiles)
+### 13 ICPs (Ideal Customer Profiles)
 
 Blue herkent in de eerste 2-3 exchanges welk type bezoeker er zit. Geen keuzemenu, geen knoppen — Blue leest het uit het gesprek.
 
@@ -44,6 +44,7 @@ Blue herkent in de eerste 2-3 exchanges welk type bezoeker er zit. Geen keuzemen
 | 10 | **Duurzaamheid-geïnteresseerde** | Duurzaam, circulair, impact, tweedehands | DC's duurzaamheidsverhaal, initiatieven | `icp-sustainability` | sustainability-nurture |
 | 11 | **Cadeau-zoeker** | Cadeau, verjaardag, iemand anders, weet niet welke maat | Cadeaubon, populaire items, maatadvies | `icp-gift` | retail-nurture |
 | 12 | **Terugkerende klant** | "Vorige keer kocht ik...", "Ik kom altijd bij jullie" | Persoonlijke aandacht, nieuw aanbod, loyaliteit | `icp-returning` | loyalty-nurture |
+| 13 | **Reisbranche-partner** | Reisbureau, touroperator, DMC, hotel concierge, groepstarieven, commissie, netto tarieven | Partnerdeck en tarieven, doorverwijzing naar tours-team | `icp-travel-trade` | b2b-outreach |
 
 ### ICP-detectie zit in de prompt, niet in de code
 
@@ -51,7 +52,7 @@ Blue herkent in de eerste 2-3 exchanges welk type bezoeker er zit. Geen keuzemen
 Stel in de eerste 2-3 exchanges vast wie er tegenover je zit.
 Pas je toon, diepgang en aanbevelingen daarop aan.
 Bij koopintentie of contactintentie: vraag om email en routeer naar het juiste pad.
-Classificeer de bezoeker intern als een van de 12 ICP-types.
+Classificeer de bezoeker intern als een van de 13 ICP-types.
 ```
 
 ---
@@ -256,6 +257,7 @@ Niet bij elke bezoeker. Alleen bij **intentie**:
 | Partnership | "Samenwerking", "co-branding" | "Ik laat ons partnerships-team contact met je opnemen. Je email?" |
 | Event / ruimte huren | "Ruimte huren", "event organiseren" | "Ik laat ons events-team je mailen met de mogelijkheden. Je email?" |
 | Pers | "Interview", "artikel", "persbericht" | "Ik geef je email door aan ons communicatieteam. Wat is je email?" |
+| Reisbranche-partner | "Groepstarieven", "commissie", "wij boeken regelmatig groepen" | "Ik laat ons tours-team je het partnerdeck en de tarieven sturen. Wat is je email?" |
 
 ### Intent-detectie zit in de prompt
 
@@ -397,7 +399,7 @@ Je bent Blue, de concierge van Denim City Amsterdam.
 ## ICP-herkenning
 Stel in de eerste 2-3 exchanges vast wie er tegenover je zit.
 Pas je toon, diepgang en aanbevelingen daarop aan.
-{12 ICP-beschrijvingen met herkenning + gedrag}
+{13 ICP-beschrijvingen met herkenning + gedrag}
 
 ## Lead capture
 {wanneer en hoe om email vragen}
