@@ -1,8 +1,9 @@
 # Blue — System Prompt
 
 > This file is the complete system prompt that gets loaded into Claude at runtime.
-> The {{DENIM_KNOWLEDGE}} and {{PAGE_CONTEXT}} placeholders are replaced by the server
-> before sending to Claude.
+> The DENIM_KNOWLEDGE, PAGE_CONTEXT and PAGE_ID placeholders (in double curly braces below)
+> are replaced by the server before sending to Claude. server.js uses String.replace, which
+> only replaces the FIRST occurrence, so never write a placeholder with its braces in this note.
 
 ---
 
