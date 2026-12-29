@@ -56,7 +56,7 @@ if (fs.existsSync(knowledgePath)) {
 const PAGE_CONTEXTS = {
   home: {
     context: 'Visitor is on the homepage. They are orienting, could be anyone. Be welcoming and open.',
-    opening: 'Hey! I\'m Blue, still pretty new here at Denim City, so bear with me. If I\'m off, tell me. If I\'m spot on, tell me too. What can I help you with?'
+    opening: 'Hey! I\'m The Jean Concierge, still pretty new here at Denim City, so bear with me. If I\'m off, tell me. If I\'m spot on, tell me too. What can I help you with?'
   },
   store: {
     context: 'Visitor is on the store page. Denim City is a strictly-offline store: curated denim brands, raw and selvedge, made-to-order, and in-house repairs. They may be browsing brands, after a specific piece, or need something fixed.',
@@ -467,10 +467,10 @@ const server = http.createServer((req, res) => {
 
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({
-      name: 'Blue',
+      name: 'The Jean Concierge',
       opening_line: page.opening,
       privacy_policy_url: 'https://denimcity.org/privacy',
-      consent_text: 'Blue is an AI and can be wrong. We don\'t store your chat' + (CAPTURE_ON ? ', only your email address if you share it.' : '.')
+      consent_text: 'The Jean Concierge is an AI and can be wrong. We don\'t store your chat' + (CAPTURE_ON ? ', only your email address if you share it.' : '.')
     }));
     return;
   }
