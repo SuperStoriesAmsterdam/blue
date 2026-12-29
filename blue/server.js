@@ -1,5 +1,4 @@
 const http = require('http');
-const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
@@ -7,6 +6,23 @@ const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.ANTHROPIC_API_KEY;
 const GHL_API_KEY = process.env.GHL_API_KEY;
 const GHL_LOCATION_ID = process.env.GHL_LOCATION_ID;
+// The inbound webhook the website's forms post to (denimcity-astro,
+// PUBLIC_GHL_WEBHOOK_URL). Preferred over the v1 key below.
+const GHL_WEBHOOK_URL = process.env.GHL_WEBHOOK_URL || '';
+const MODEL = process.env.BLUE_MODEL || 'claude-haiku-4-5-20251001';
+
+// Without a destination an address would end in a log line while Blue says it
+// is passed on. So Blue only asks for one when it has somewhere to go.
+const CAPTURE_ON = Boolean(GHL_WEBHOOK_URL || GHL_API_KEY);
+
+// Limits. The endpoint is public and every reply costs money.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://denimcity.org,https://www.denimcity.org')
+  .split(',').map((o) => o.trim()).filter(Boolean);
+const PER_MINUTE = 10; // messages per visitor
+const PER_DAY = Number(process.env.DAILY_LIMIT) || 1500; // messages, all visitors
+const MAX_BODY = 64 * 1024;
+const MAX_MESSAGE = 2000; // characters
+const MAX_HISTORY = 30; // messages
 
 if (!API_KEY) {
   console.error('ANTHROPIC_API_KEY is required');
@@ -102,13 +118,70 @@ const PAGE_CONTEXTS = {
 
 // ── Build system prompt for a request ──
 
-function buildSystemPrompt(pageId) {
+// The same text for every visitor, so the API can cache it: the prompt below
+// the header line, the knowledge, and the EMAIL part that applies.
+const drop = CAPTURE_ON ? 'OFF' : 'ON';
+const STABLE_PROMPT = systemPromptTemplate
+  .slice(systemPromptTemplate.indexOf('\n---\n') + 5)
+  .replace(new RegExp('<!-- EMAIL:' + drop + ' -->[\\s\\S]*?<!-- /EMAIL:' + drop + ' -->\\n?', 'g'), '')
+  .replace(/<!-- \/?EMAIL:\w+ -->\n?/g, '')
+  // A function, so a "$" in the knowledge is never read as a pattern.
+  .replace('{{DENIM_KNOWLEDGE}}', () => denimKnowledge)
+  .trim();
+
+function buildSystem(pageId) {
   const page = PAGE_CONTEXTS[pageId] || PAGE_CONTEXTS.home;
-  let prompt = systemPromptTemplate;
-  prompt = prompt.replace('{{DENIM_KNOWLEDGE}}', denimKnowledge || 'Knowledge base is being prepared by the Denim City team. Use your general denim knowledge for now, but be honest when you are not sure about Denim City-specific details.');
-  prompt = prompt.replace('{{PAGE_CONTEXT}}', page.context);
-  prompt = prompt.replace('{{PAGE_ID}}', pageId || 'home');
-  return prompt;
+  const today = new Date().toLocaleDateString('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam'
+  });
+  return [
+    { type: 'text', text: STABLE_PROMPT, cache_control: { type: 'ephemeral' } },
+    {
+      type: 'text',
+      text: `## This visitor\n\nToday is ${today}. ${page.context} Adapt to that page, but answer whatever they ask.\n\n` +
+        `The chat already opened with your line: "${page.opening}" Don't greet them again.`
+    }
+  ];
+}
+
+// ── Limits ──
+
+const recent = new Map(); // ip → timestamps of the last minute
+let dayKey = '';
+let dayCount = 0;
+
+function clientIp(req) {
+  // The proxy in front (Traefik in Coolify) appends the address it saw, so the
+  // last entry is the one a visitor cannot make up.
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+  return fwd[fwd.length - 1] || req.socket.remoteAddress || 'unknown';
+}
+
+function overLimit(ip) {
+  const now = Date.now();
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== dayKey) { dayKey = today; dayCount = 0; }
+  const hits = (recent.get(ip) || []).filter((t) => now - t < 60000);
+  if (hits.length >= PER_MINUTE || dayCount >= PER_DAY) return true;
+  hits.push(now);
+  recent.set(ip, hits);
+  dayCount++;
+  return false;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, hits] of recent) if (!hits.some((t) => now - t < 60000)) recent.delete(ip);
+}, 60000).unref();
+
+// Returns the conversation in the shape the API accepts, or null.
+function cleanMessages(input) {
+  if (!Array.isArray(input)) return null;
+  const out = input.slice(-MAX_HISTORY).filter((m) =>
+    m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim()
+  ).map((m) => ({ role: m.role, content: m.content.slice(0, MAX_MESSAGE) }));
+  while (out.length && out[0].role !== 'user') out.shift();
+  return out.length && out[out.length - 1].role === 'user' ? out : null;
 }
 
 // ── The tag vocabulary ──
@@ -147,6 +220,18 @@ const ABOUT_VALUES = [
   'venue', 'tour'
 ];
 
+// What the website's forms send as `topic`, which is what the workflow routes
+// on. Same values as ABOUT_TOPIC in denimcity-astro/public/js/forms.js.
+const ABOUT_TOPIC = {
+  repair: 'repair', 'incubator-apply': 'courses', 'incubator-support': 'partnership',
+  'lab-individual': 'lab', 'lab-brand': 'lab', 'lab-school': 'lab', funding: 'funding',
+  collab: 'partnership', partnership: 'partnership', 'press-general': 'press', tour: 'tours-b2c'
+};
+const ICP_TOPIC = {
+  'icp-workshop': 'courses', 'icp-student': 'courses', 'icp-repair': 'repair', 'icp-press': 'press',
+  'icp-partnership': 'partnership', 'icp-travel-trade': 'tours-trade'
+};
+
 // The fifteen pages that exist. PAGE_CONTEXTS above is keyed to this same list,
 // so a pageId that resolves to a context also validates as a tag here. Keep the
 // two in sync when a page is added or removed.
@@ -156,17 +241,22 @@ const PAGE_SLUGS = [
   'library', 'event-detail'
 ];
 
+// First path segments of pages that are not in the list but belong to one.
+const PAGE_ALIASES = {
+  course: 'learn', 'naaicursus-amsterdam': 'learn', bedrijfsuitje: 'learn', article: 'press'
+};
+
 function pick(value, allowed, label) {
   if (!value) return null;
   const clean = String(value).trim().toLowerCase();
   if (allowed.includes(clean)) return clean;
-  console.warn(`Blue produced an unknown ${label}: ${JSON.stringify(value)} — dropped`);
+  console.warn(`Blue produced an unknown ${label}: ${JSON.stringify(value)}, dropped`);
   return null;
 }
 
 // ── GHL: create contact with tags ──
 
-function createGhlContact({ email, icpTag, pipeline, pageId, segment, about }) {
+function createGhlContact({ email, icpTag, pipeline, pageId, segment, about, request }) {
   const icp = pick(icpTag, ICP_TAGS, 'ICP tag');
   const page = pick(pageId, PAGE_SLUGS, 'page');
   const seg = pick(segment, SEGMENTS, 'segment');
@@ -183,15 +273,28 @@ function createGhlContact({ email, icpTag, pipeline, pageId, segment, about }) {
     icp
   ].filter(Boolean);
 
-  // Log the tags before the key check, not after. Without a key this is the
-  // only way to see what a conversation would have written, which is the whole
-  // of local development and most of the testing.
-  console.log('Blue capture:', email, '→', tags.join(' '));
+  // The tags, not the address: logs are not where personal data belongs.
+  console.log('Blue capture:', tags.join(' '));
 
-  if (!GHL_API_KEY) {
-    console.log('GHL_API_KEY not set — nothing sent');
-    return;
+  if (GHL_WEBHOOK_URL) {
+    // The envelope the website's forms send (public/js/forms.js there), so one
+    // workflow can route both. Mariette receives every one of these and answers
+    // personally (her answer of 23 December 2026).
+    return postJson(GHL_WEBHOOK_URL, {
+      form_id: 'blue',
+      topic: ABOUT_TOPIC[abt] || ICP_TOPIC[icp] || 'store',
+      email,
+      message: String(request || '').slice(0, 1000),
+      about: abt || '',
+      audience_segment: seg || '',
+      icp: icp || '',
+      tags,
+      page_path: page ? '/' + (page === 'home' ? '' : page + '/') : '',
+      submitted_at: new Date().toISOString()
+    });
   }
+
+  if (!GHL_API_KEY) return Promise.resolve(false);
 
   const data = JSON.stringify({
     email: email,
@@ -218,53 +321,87 @@ function createGhlContact({ email, icpTag, pipeline, pageId, segment, about }) {
   // against the current documentation, and guessing them would look like a
   // migration while producing silent failures. Verify, then change this block
   // and the website's route in the same sitting.
-  const options = {
-    hostname: 'rest.gohighlevel.com',
-    path: '/v1/contacts/',
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + GHL_API_KEY
-    }
-  };
-
-  const req = https.request(options, (res) => {
-    let body = '';
-    res.on('data', chunk => body += chunk);
-    res.on('end', () => {
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        console.log('GHL contact created:', email, tags.join(' '));
-      } else {
-        console.error('GHL error:', res.statusCode, body);
-      }
-    });
+  return postJson('https://rest.gohighlevel.com/v1/contacts/', JSON.parse(data), {
+    Authorization: 'Bearer ' + GHL_API_KEY
   });
+}
 
-  req.on('error', (err) => console.error('GHL request failed:', err.message));
-  req.write(data);
-  req.end();
+// Resolves to true only when the other side accepted it.
+function postJson(url, payload, headers) {
+  return fetch(url, {
+    method: 'POST',
+    headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(8000)
+  }).then((res) => {
+    if (!res.ok) console.error('Lead not accepted:', res.status);
+    return res.ok;
+  }).catch((err) => {
+    console.error('Lead not sent:', err.message);
+    return false;
+  });
 }
 
 // ── Parse Claude response for email capture JSON ──
 
 function parseBlueResponse(text) {
   const trimmed = text.trim();
-  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+  // The JSON may come in a code fence or with a sentence around it. A visitor
+  // must never see it, so anything that looks like it is handled here.
+  const start = trimmed.indexOf('{');
+  const end = trimmed.lastIndexOf('}');
+  if (start !== -1 && end > start && /"(email|text|icp_tag)"\s*:/.test(trimmed)) {
     try {
-      const parsed = JSON.parse(trimmed);
-      if (parsed.email && parsed.text && parsed.icp_tag) {
-        return { type: 'email_capture', data: parsed };
+      const parsed = JSON.parse(trimmed.slice(start, end + 1));
+      if (typeof parsed.text === 'string' && parsed.text) {
+        const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(parsed.email || ''));
+        return ok ? { type: 'email_capture', data: parsed } : { type: 'text', data: { text: parsed.text } };
       }
     } catch (e) {}
+    return { type: 'text', data: { text: 'That one got tangled up on my side. Could you say it once more?' } };
   }
   return { type: 'text', data: { text: trimmed } };
+}
+
+const LEAD_FAILED = "Passing that on didn't work just now, sorry. Mail hello@denimcity.org or call the store on 020 820 8614, then you're sure it arrives.";
+
+function sendJson(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(body));
+}
+
+async function chat(pageId, messages) {
+  const apiRes = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': API_KEY,
+      'anthropic-version': '2023-06-01'
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1024, system: buildSystem(pageId), messages }),
+    signal: AbortSignal.timeout(25000)
+  });
+  if (!apiRes.ok) {
+    // The reason stays in the log; the visitor gets a plain error.
+    console.error('Claude API', apiRes.status, (await apiRes.text()).slice(0, 300));
+    throw new Error('upstream');
+  }
+  const reply = await apiRes.json();
+  // By type, not by position: newer models can start with a thinking block.
+  const text = (reply.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+  if (!text.trim()) throw new Error('empty reply, stop_reason ' + reply.stop_reason);
+  return parseBlueResponse(text);
 }
 
 // ── HTTP Server ──
 
 const server = http.createServer((req, res) => {
-  // CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // CORS: the website, plus this server's own test page.
+  const origin = req.headers.origin;
+  const own = origin && origin.replace(/^https?:\/\//, '') === req.headers.host;
+  const allowed = own || ALLOWED_ORIGINS.includes(origin);
+  if (allowed) res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
@@ -274,144 +411,71 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // ── POST /api/chat — Claude proxy ──
+  // ── POST /api/chat: the conversation ──
+  // /api/capture is gone: the widget never called it, and it let anyone write
+  // contacts into the CRM.
   if (req.method === 'POST' && req.url === '/api/chat') {
+    if (!allowed) return sendJson(res, 403, { error: 'Not allowed from here' });
     let body = '';
-    req.on('data', chunk => body += chunk);
-    req.on('end', () => {
+    let tooBig = false;
+    req.on('data', (chunk) => {
+      if (tooBig) return;
+      body += chunk;
+      if (body.length > MAX_BODY) {
+        tooBig = true;
+        sendJson(res, 413, { error: 'Too long' });
+      }
+    });
+    req.on('end', async () => {
+      if (tooBig) return;
       let parsed;
+      try { parsed = JSON.parse(body); } catch (e) { parsed = null; }
+      const messages = parsed && cleanMessages(parsed.messages);
+      if (!messages) return sendJson(res, 400, { error: 'Invalid request' });
+      if (overLimit(clientIp(req))) return sendJson(res, 429, { error: 'Too many messages' });
+
+      const pageId = PAGE_SLUGS.includes(parsed.page_id) ? parsed.page_id : PAGE_ALIASES[parsed.page_id] || 'home';
       try {
-        parsed = JSON.parse(body);
-      } catch (e) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Invalid JSON' }));
-        return;
-      }
-
-      const { page_id, messages } = parsed;
-      const systemPrompt = buildSystemPrompt(page_id);
-
-      const claudeBody = JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1024,
-        system: systemPrompt,
-        messages: messages || []
-      });
-
-      const options = {
-        hostname: 'api.anthropic.com',
-        path: '/v1/messages',
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': API_KEY,
-          'anthropic-version': '2023-06-01'
+        const result = await chat(pageId, messages);
+        if (result.type !== 'email_capture') {
+          return sendJson(res, 200, { text: result.data.text, email_captured: false });
         }
-      };
-
-      const proxyReq = https.request(options, (proxyRes) => {
-        let responseBody = '';
-        proxyRes.on('data', chunk => responseBody += chunk);
-        proxyRes.on('end', () => {
-          if (proxyRes.statusCode !== 200) {
-            res.writeHead(proxyRes.statusCode, { 'Content-Type': 'application/json' });
-            res.end(responseBody);
-            return;
-          }
-
-          try {
-            const claudeResponse = JSON.parse(responseBody);
-            const assistantText = claudeResponse.content?.[0]?.text || '';
-            const result = parseBlueResponse(assistantText);
-
-            if (result.type === 'email_capture') {
-              // Email was captured — send to GHL
-              const { email, icp_tag, pipeline, page, segment, about, text } = result.data;
-              createGhlContact({
-                email,
-                icpTag: icp_tag,
-                pipeline,
-                pageId: page || page_id,
-                segment,
-                about
-              });
-              res.writeHead(200, { 'Content-Type': 'application/json' });
-              res.end(JSON.stringify({
-                text: text,
-                email_captured: true
-              }));
-            } else {
-              res.writeHead(200, { 'Content-Type': 'application/json' });
-              res.end(JSON.stringify({
-                text: result.data.text,
-                email_captured: false
-              }));
-            }
-          } catch (e) {
-            res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ error: 'Failed to parse Claude response' }));
-          }
+        const d = result.data;
+        const sent = await createGhlContact({
+          email: d.email,
+          icpTag: d.icp_tag,
+          pipeline: d.pipeline,
+          pageId,
+          segment: d.segment,
+          about: d.about,
+          request: d.request
         });
-      });
-
-      proxyReq.on('error', (err) => {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: err.message }));
-      });
-
-      proxyReq.write(claudeBody);
-      proxyReq.end();
-    });
-    return;
-  }
-
-  // ── POST /api/capture — Manual email capture (fallback) ──
-  if (req.method === 'POST' && req.url === '/api/capture') {
-    let body = '';
-    req.on('data', chunk => body += chunk);
-    req.on('end', () => {
-      try {
-        const { email, icp_tag, pipeline, page_id, segment, about } = JSON.parse(body);
-        if (!email) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Email is required' }));
-          return;
-        }
-        createGhlContact({
-          email,
-          icpTag: icp_tag,
-          pipeline: pipeline || '',
-          pageId: page_id,
-          segment,
-          about
-        });
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true }));
+        sendJson(res, 200, { text: sent ? d.text : LEAD_FAILED, email_captured: sent });
       } catch (e) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Invalid JSON' }));
+        console.error('Chat failed:', e.message);
+        sendJson(res, 502, { error: 'No answer' });
       }
     });
     return;
   }
 
-  // ── GET /api/config — Widget config ──
+  // ── GET /api/config: widget config ──
   if (req.method === 'GET' && req.url.startsWith('/api/config')) {
     const url = new URL(req.url, 'http://localhost');
-    const pageId = url.searchParams.get('page_id') || 'home';
-    const page = PAGE_CONTEXTS[pageId] || PAGE_CONTEXTS.home;
+    const asked = url.searchParams.get('page_id') || 'home';
+    const page = PAGE_CONTEXTS[asked] || PAGE_CONTEXTS[PAGE_ALIASES[asked]] || PAGE_CONTEXTS.home;
 
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({
       name: 'Blue',
       opening_line: page.opening,
       privacy_policy_url: 'https://denimcity.org/privacy',
-      consent_text: 'By chatting you agree to the privacy policy of Denim City. I don\'t store your conversation — only your email if you share it.'
+      consent_text: 'Blue is an AI and can be wrong. We don\'t store your chat' + (CAPTURE_ON ? ', only your email address if you share it.' : '.')
     }));
     return;
   }
 
-  // ── GET /widget/blue.js — Serve the widget ──
+  // ── GET /widget/blue.js: the widget ──
   if (req.method === 'GET' && req.url.startsWith('/widget/blue.js')) {
     const filePath = path.join(__dirname, 'widget', 'blue.js');
     fs.readFile(filePath, (err, data) => {
@@ -420,20 +484,20 @@ const server = http.createServer((req, res) => {
         res.end('Not found');
         return;
       }
-      res.writeHead(200, { 'Content-Type': 'application/javascript' });
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
       res.end(data);
     });
     return;
   }
 
-  // ── GET /health — Health check ──
+  // ── GET /health: health check ──
   if (req.method === 'GET' && req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ status: 'ok', service: 'Blue — Denim City Concierge' }));
+    res.end(JSON.stringify({ status: 'ok', service: 'Blue, Denim City concierge' }));
     return;
   }
 
-  // ── GET / or /test — Test page ──
+  // ── GET / or /test: test page ──
   if (req.method === 'GET' && (req.url === '/' || req.url === '/test')) {
     const testPath = path.join(__dirname, 'test.html');
     if (fs.existsSync(testPath)) {
@@ -442,7 +506,7 @@ const server = http.createServer((req, res) => {
       return;
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ status: 'ok', service: 'Blue — Denim City Concierge' }));
+    res.end(JSON.stringify({ status: 'ok', service: 'Blue, Denim City concierge' }));
     return;
   }
 
@@ -453,5 +517,5 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, () => {
   console.log(`Blue is running on port ${PORT}`);
   console.log(`Widget: http://localhost:${PORT}/widget/blue.js`);
-  console.log(`GHL integration: ${GHL_API_KEY ? 'enabled' : 'disabled (no API key)'}`);
+  console.log(`Leads: ${CAPTURE_ON ? 'on' : 'off, Blue refers to hello@denimcity.org'}. Model: ${MODEL}`);
 });

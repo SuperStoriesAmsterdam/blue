@@ -11,13 +11,12 @@
   }
 
   // ── State ──
-  var consentGiven = false;
   var messages = []; // conversation history for Claude
   var isOpen = false;
   var loading = false;
   var config = null;
 
-  // ── Colors — Denim City palette ──
+  // ── Colors: Denim City palette ──
   var C = {
     primary: "#0000A5",    // DC Blue
     bubble: "#FFE0DB",     // DC Pink
@@ -32,13 +31,14 @@
 
   // ── Styles ──
   var STYLES = "\n\
-.blue-launcher{position:fixed;bottom:20px;right:20px;width:56px;height:56px;border-radius:50%;background:" + C.primary + ";color:" + C.white + ";border:none;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.2);z-index:99998;display:flex;align-items:center;justify-content:center;font-size:22px;transition:transform .2s;font-family:-apple-system,system-ui,sans-serif}\n\
+.blue-launcher{position:fixed;bottom:20px;right:20px;width:56px;height:56px;border-radius:50%;background:" + C.primary + ";color:" + C.white + ";border:none;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.2);z-index:99998;display:flex;align-items:center;justify-content:center;font-size:22px;transition:transform .2s;font-family:var(--font-body,-apple-system,system-ui,sans-serif)}\n\
 .blue-launcher:hover{transform:scale(1.08)}\n\
-.blue-window{position:fixed;bottom:88px;right:20px;width:380px;max-width:calc(100vw - 40px);height:520px;max-height:calc(100vh - 108px);border-radius:16px;background:" + C.white + ";box-shadow:0 8px 32px rgba(0,0,0,.15);z-index:99999;display:flex;flex-direction:column;overflow:hidden;font-family:-apple-system,system-ui,sans-serif;font-size:15px;line-height:1.5}\n\
+.blue-window{position:fixed;bottom:88px;right:20px;width:380px;max-width:calc(100vw - 40px);height:520px;max-height:calc(100vh - 108px);border-radius:16px;background:" + C.white + ";box-shadow:0 8px 32px rgba(0,0,0,.15);z-index:99999;display:flex;flex-direction:column;overflow:hidden;font-family:var(--font-body,-apple-system,system-ui,sans-serif);font-size:15px;line-height:1.5}\n\
 .blue-header{padding:16px 20px;background:" + C.primary + ";color:" + C.white + ";font-weight:600;display:flex;justify-content:space-between;align-items:center}\n\
 .blue-header button{background:none;border:none;color:" + C.white + ";font-size:20px;cursor:pointer;padding:0 4px}\n\
 .blue-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}\n\
-.blue-msg{max-width:85%;padding:10px 14px;border-radius:14px;word-wrap:break-word}\n\
+.blue-msg{max-width:85%;padding:10px 14px;border-radius:14px;overflow-wrap:anywhere;white-space:pre-line}\n\
+.blue-msg a{color:inherit;text-decoration:underline}\n\
 .blue-msg-user{align-self:flex-end;background:" + C.primary + ";color:" + C.white + ";border-bottom-right-radius:4px}\n\
 .blue-msg-bot{align-self:flex-start;background:" + C.bubble + ";color:" + C.bubbleText + ";border-bottom-left-radius:4px}\n\
 .blue-msg-error{align-self:center;background:" + C.errorBg + ";color:" + C.error + ";font-size:13px;text-align:center}\n\
@@ -48,7 +48,7 @@
 .blue-typing span:nth-child(3){animation-delay:.4s}\n\
 @keyframes blue-bounce{to{opacity:.3;transform:translateY(-4px)}}\n\
 .blue-input-area{padding:12px 16px;border-top:1px solid " + C.border + ";display:flex;gap:8px}\n\
-.blue-input-area input{flex:1;padding:10px 14px;border-radius:20px;border:1px solid #ddd;font-size:15px;outline:none;font-family:inherit}\n\
+.blue-input-area input{flex:1;padding:10px 14px;border-radius:20px;border:1px solid " + C.primary + ";font-size:16px;font-family:inherit;min-width:0;color:" + C.primary + "}\n\
 .blue-input-area input:focus{border-color:" + C.primary + "}\n\
 .blue-input-area button{padding:10px 18px;border-radius:20px;background:" + C.primary + ";color:" + C.white + ";border:none;cursor:pointer;font-size:15px;font-family:inherit;white-space:nowrap}\n\
 .blue-input-area button:disabled{opacity:.5;cursor:default}\n\
@@ -56,7 +56,7 @@
 .blue-consent a{color:" + C.primary + "}\n\
 .blue-retry{background:none;border:1px solid #ddd;border-radius:12px;padding:4px 12px;font-size:12px;cursor:pointer;margin-top:6px;color:#666}\n\
 .blue-retry:hover{background:" + C.bubble + "}\n\
-@media(max-width:480px){.blue-window{bottom:0;right:0;width:100vw;max-width:100vw;height:100vh;max-height:100vh;border-radius:0}.blue-launcher{bottom:12px;right:12px}}\n\
+@media(max-width:480px){.blue-window{bottom:0;right:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}.blue-launcher{bottom:calc(12px + var(--blue-lift,0px));right:12px}}\n\
 ";
 
   // ── DOM helpers ──
@@ -84,16 +84,19 @@
 
   var win = el("div", "blue-window");
   win.style.display = "none";
+  win.setAttribute("role", "dialog");
+  win.setAttribute("aria-label", "Chat with Blue");
 
   var header = el("div", "blue-header");
-  header.innerHTML = '<span>Blue</span><button aria-label="Close">\u00D7</button>';
+  header.innerHTML = '<span>Blue, AI concierge</span><button type="button" aria-label="Close chat">\u00D7</button>';
   win.appendChild(header);
 
   var msgContainer = el("div", "blue-messages");
+  msgContainer.setAttribute("aria-live", "polite");
   win.appendChild(msgContainer);
 
   var inputArea = el("div", "blue-input-area");
-  inputArea.innerHTML = '<input type="text" placeholder="Type a message..." /><button>Send</button>';
+  inputArea.innerHTML = '<input type="text" maxlength="2000" aria-label="Your message" placeholder="Type a message..." /><button type="button">Send</button>';
   win.appendChild(inputArea);
 
   var consentBar = el("div", "blue-consent");
@@ -113,19 +116,35 @@
     if (isOpen) inputEl.focus();
   };
 
-  header.querySelector("button").onclick = function () {
+  function close() {
     isOpen = false;
     win.style.display = "none";
     launcher.innerHTML = "B";
-  };
+    launcher.focus();
+  }
+
+  header.querySelector("button").onclick = close;
+  win.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") close();
+  });
+
+  // The course pages have a booking bar at the foot of the phone screen; the
+  // round button moves up while that bar shows, so it never covers "Book".
+  var bar = document.querySelector(".course-bar");
+  if (bar) {
+    var lift = function () {
+      var up = getComputedStyle(bar).visibility === "visible" && bar.offsetHeight;
+      launcher.style.setProperty("--blue-lift", (up || 0) + "px");
+    };
+    new MutationObserver(lift).observe(bar, { attributes: true });
+    window.addEventListener("resize", lift);
+    bar.addEventListener("transitionend", lift);
+    lift();
+  }
 
   function handleSend() {
     var text = inputEl.value.trim();
     if (!text || loading) return;
-
-    if (!consentGiven) {
-      consentGiven = true;
-    }
 
     sendMessage(text);
   }
@@ -150,9 +169,17 @@
       });
   }
 
+  // Escapes first, then turns the addresses Blue gives into links.
+  function linkify(text) {
+    return escapeHtml(text)
+      .replace(/([\w.+-]+@[\w-]+\.[a-z]{2,})/gi, '<a href="mailto:$1">$1</a>')
+      .replace(/(^|[\s(])(?:https?:\/\/)?(?:www\.)?(denimcity\.org(?:\/[\w\-\/]*)?)/g, '$1<a href="https://$2">$2</a>')
+      .replace(/(\+31 ?20|\b020) ?820 ?8614/g, '<a href="tel:+31208208614">$&</a>');
+  }
+
   // ── Render ──
   function addBotMessage(text) {
-    var msg = el("div", "blue-msg blue-msg-bot", escapeHtml(text));
+    var msg = el("div", "blue-msg blue-msg-bot", linkify(text));
     msgContainer.appendChild(msg);
     scrollBottom();
   }
@@ -205,67 +232,45 @@
   function sendMessage(text) {
     addUserMessage(text);
     inputEl.value = "";
+    messages.push({ role: "user", content: text });
+    if (messages.length > 30) messages = messages.slice(-30);
+    ask();
+  }
+
+  // Sends the conversation as it stands, so a retry never repeats the question.
+  function ask() {
     setLoading(true);
     showTyping();
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 30000);
 
-    // Add to conversation history
-    messages.push({ role: "user", content: text });
-
-    // Keep history to last 20 turns (40 messages)
-    if (messages.length > 40) {
-      messages = messages.slice(messages.length - 40);
-    }
-
-    var lastText = text;
-
-    var timeoutId = setTimeout(function () {
+    function finish() {
+      clearTimeout(timer);
       hideTyping();
       setLoading(false);
-      addErrorMessage("Taking a bit long — try again?", function () {
-        sendMessage(lastText);
-      });
-    }, 15000);
+      if (isOpen) inputEl.focus();
+    }
 
     fetch(apiUrl + "/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        page_id: pageId,
-        messages: messages
-      })
+      body: JSON.stringify({ page_id: pageId, messages: messages }),
+      signal: ctrl.signal
     }).then(function (res) {
-      clearTimeout(timeoutId);
-      hideTyping();
-      setLoading(false);
-
       if (res.status === 429) {
-        addErrorMessage("You're sending messages too quickly. Wait a moment.", null);
+        finish();
+        addErrorMessage("That's a lot of messages at once. Wait a minute and try again.", ask);
         return;
       }
-
-      if (!res.ok) {
-        addErrorMessage("Something went wrong. Try again?", function () {
-          sendMessage(lastText);
-        });
-        return;
-      }
-
-      res.json().then(function (data) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json().then(function (data) {
+        finish();
         addBotMessage(data.text);
-        // Add assistant response to history
         messages.push({ role: "assistant", content: data.text });
-
-        if (data.email_captured) {
-          console.log("Blue: email captured successfully");
-        }
       });
     }).catch(function () {
-      clearTimeout(timeoutId);
-      hideTyping();
-      setLoading(false);
-      addErrorMessage("Connection lost. Try again?", function () {
-        sendMessage(lastText);
-      });
+      finish();
+      addErrorMessage("That didn't work. Try again?", ask);
     });
   }
 })();
