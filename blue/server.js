@@ -9,7 +9,7 @@ const GHL_LOCATION_ID = process.env.GHL_LOCATION_ID;
 // The inbound webhook the website's forms post to (denimcity-astro,
 // PUBLIC_GHL_WEBHOOK_URL). Preferred over the v1 key below.
 const GHL_WEBHOOK_URL = process.env.GHL_WEBHOOK_URL || '';
-const MODEL = process.env.BLUE_MODEL || 'claude-haiku-4-5-20251001';
+const MODEL = process.env.BLUE_MODEL || 'claude-haiku-5-5';
 
 // Without a destination an address would end in a log line while Blue says it
 // is passed on. So Blue only asks for one when it has somewhere to go.
@@ -378,7 +378,15 @@ async function chat(pageId, messages) {
       'x-api-key': API_KEY,
       'anthropic-version': '2023-06-01'
     },
-    body: JSON.stringify({ model: MODEL, max_tokens: 1024, system: buildSystem(pageId), messages }),
+    // Haiku 5.5 thinks before it answers, and that counts toward max_tokens.
+    // The 4.5 models reject the effort setting.
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 4096,
+      ...(/-4-5/.test(MODEL) ? {} : { output_config: { effort: 'low' } }),
+      system: buildSystem(pageId),
+      messages
+    }),
     signal: AbortSignal.timeout(25000)
   });
   if (!apiRes.ok) {
