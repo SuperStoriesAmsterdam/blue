@@ -79,7 +79,7 @@
     return d.innerHTML;
   }
 
-  // The Jean Concierge, peeking out of a back pocket. The drawing is
+  // Blue, the Jean Concierge, peeking out of a back pocket. The drawing is
   // blue/art/concierge-broekzak.svg; the face is the same drawing, cropped.
   var ART = '<defs><filter id="ink-broekzak" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5"/></filter></defs><g filter="url(#ink-broekzak)" fill="none" stroke="#0000A5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M203 17C308 15 384 98 383 201C382 306 303 384 199 383C94 382 16 303 18 199C20 96 99 19 203 17Z" fill="#fff" stroke-width="9"/><path d="M121 196C120 158 134 118 166 112C188 108 214 108 236 113C268 120 281 158 280 196Z" fill="#fff"/> <ellipse cx="172" cy="164" rx="19" ry="23" fill="#fff"/><ellipse cx="228" cy="164" rx="19" ry="23" fill="#fff"/><circle cx="179" cy="168" r="8" fill="#0000A5"/><circle cx="235" cy="168" r="8" fill="#0000A5"/> <path d="M150 132C158 125 168 123 177 126M223 126C233 122 243 124 251 131"/> <path d="M104 190C168 197 234 197 297 189C299 226 299 262 295 296C264 312 232 328 200 345C168 329 136 313 106 297C102 262 102 226 104 190Z" fill="#fff"/> <path d="M103 214C168 221 234 221 298 213"/><path d="M116 226C115 250 115 270 118 289C146 303 173 317 200 331C227 317 255 303 283 288C286 270 286 250 285 225" stroke-width="4" stroke-dasharray="9 7"/> <path d="M119 252C150 246 180 254 200 276C220 254 251 246 282 251M119 264C148 259 178 268 200 290C222 268 253 259 282 263" stroke-width="5"/> <g fill="#0000A5"><circle cx="113" cy="202" r="4"/><circle cx="288" cy="201" r="4"/></g> <path d="M133 206C126 196 127 182 136 181C142 181 144 186 145 192C146 183 152 179 158 183C162 187 161 194 160 199M241 199C239 190 242 182 249 182C254 182 256 187 256 192C258 184 264 180 270 184C276 189 273 199 268 206" fill="#fff"/> <path d="M298 226l24 -4v36l-25 3M304 234l12 15M317 232l-14 19" fill="none" stroke-width="5"/><g transform="translate(204 91) rotate(-8) scale(1.12)"><path d="M-44 -34L-36 14C-14 23 14 23 36 14L44 -34" fill="#fff"/><ellipse cx="0" cy="-34" rx="44" ry="11" fill="#fff"/><path d="M-39 -4C-14 6 14 6 39 -4"/><circle cx="0" cy="-37" r="4" fill="#0000A5"/><path d="M-22 -14v9M-8 -11v9M8 -11v9M22 -14v9" stroke-width="4"/></g></g>';
   function figure(box) {
@@ -93,16 +93,16 @@
   document.head.appendChild(style);
 
   var launcher = el("button", "blue-launcher", FACE);
-  launcher.setAttribute("aria-label", "Chat with The Jean Concierge");
+  launcher.setAttribute("aria-label", "Chat with Blue, the Jean Concierge");
   document.body.appendChild(launcher);
 
   var win = el("div", "blue-window");
   win.style.display = "none";
   win.setAttribute("role", "dialog");
-  win.setAttribute("aria-label", "Chat with The Jean Concierge");
+  win.setAttribute("aria-label", "Chat with Blue, the Jean Concierge");
 
   var header = el("div", "blue-header");
-  header.innerHTML = '<span class="blue-name"><i>' + FACE + '</i>The Jean Concierge</span><button type="button" aria-label="Close chat">\u00D7</button>';
+  header.innerHTML = '<span class="blue-name"><i>' + FACE + '</i>Blue, the Jean Concierge</span><button type="button" aria-label="Close chat">\u00D7</button>';
   win.appendChild(header);
 
   var msgContainer = el("div", "blue-messages");
