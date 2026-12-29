@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560" role="img" aria-label="Blue, a pair of jeans in a bellhop cap, ringing a bell">
+<g stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="205" cy="532" rx="150" ry="12" fill="#FFC9C2"/>
+<!-- shoes -->
+<path d="M92 500h58v26H70c-6-14 8-22 22-26z" fill="#fff" stroke="#0A0A50" stroke-width="6"/>
+<path d="M272 492l58-12 6 26-78 17c-10-12 2-24 14-31z" transform="rotate(12 300 500)" fill="#fff" stroke="#0A0A50" stroke-width="6"/>
+<!-- jeans body -->
+<path d="M100 196 L310 196 C318 260 322 330 336 462 L262 476 C250 420 228 362 208 322 C196 372 176 430 162 484 L82 484 C84 380 90 280 100 196z" fill="#0000A5" stroke="#0A0A50" stroke-width="7"/>
+<!-- turn-ups -->
+<path d="M78 458h90l-4 40H78z" fill="#C9D3FF" stroke="#0A0A50" stroke-width="6"/><path d="M84 470h76" stroke="#FF2B2B" stroke-width="5"/>
+<path d="M254 454l84-14 6 38-82 15z" fill="#C9D3FF" stroke="#0A0A50" stroke-width="6"/><path d="M262 465l74-13" stroke="#FF2B2B" stroke-width="5"/>
+<!-- stitching -->
+<g fill="none" stroke="#FFB38A" stroke-width="4" stroke-dasharray="9 8">
+<path d="M112 250C104 320 98 390 96 446"/><path d="M302 250c4 70 10 130 20 180"/><path d="M208 336c-10 40-24 84-36 116"/>
+<path d="M112 236c14 34 34 40 50 40"/><path d="M299 236c-14 34-34 40-50 40"/></g>
+<!-- waistband -->
+<path d="M96 176h218v34H96z" fill="#1A1AC4" stroke="#0A0A50" stroke-width="7"/>
+<g fill="#0000A5" stroke="#0A0A50" stroke-width="5"><path d="M118 170h14v46h-14zM278 170h14v46h-14z"/></g>
+<!-- knee patch -->
+<g transform="rotate(-8 126 396)"><path d="M106 374h42v42h-42z" fill="#FF2B2B" stroke="#0A0A50" stroke-width="5"/><path d="M116 384l22 22M138 384l-22 22" stroke="#fff" stroke-width="6"/></g>
+<!-- face -->
+<g><ellipse cx="172" cy="236" rx="23" ry="27" fill="#fff" stroke="#0A0A50" stroke-width="6"/><ellipse cx="238" cy="236" rx="23" ry="27" fill="#fff" stroke="#0A0A50" stroke-width="6"/>
+<circle cx="180" cy="240" r="10" fill="#0A0A50"/><circle cx="246" cy="240" r="10" fill="#0A0A50"/><circle cx="184" cy="235" r="3.5" fill="#fff"/><circle cx="250" cy="235" r="3.5" fill="#fff"/>
+<circle cx="205" cy="193" r="11" fill="#FFB38A" stroke="#0A0A50" stroke-width="5"/>
+<path d="M168 280c18 30 58 30 76 0" fill="#fff" stroke="#0A0A50" stroke-width="6"/><path d="M168 280h76" stroke="#0A0A50" stroke-width="6"/>
+<circle cx="146" cy="268" r="9" fill="#FF8F88"/><circle cx="265" cy="268" r="9" fill="#FF8F88"/></g>
+<!-- cap -->
+<g transform="rotate(-9 200 140)"><path d="M136 106h124l-8 58H144z" fill="#FF2B2B" stroke="#0A0A50" stroke-width="7"/><ellipse cx="198" cy="106" rx="62" ry="15" fill="#FF6A62" stroke="#0A0A50" stroke-width="7"/><path d="M142 146h112" stroke="#FFD9A8" stroke-width="8"/><circle cx="198" cy="98" r="8" fill="#FFD9A8" stroke="#0A0A50" stroke-width="5"/></g>
+<!-- left arm on hip -->
+<path d="M100 262C40 262 34 326 92 336" fill="none" stroke="#0A0A50" stroke-width="25"/><path d="M100 262C40 262 34 326 92 336" fill="none" stroke="#1A1AC4" stroke-width="13"/>
+<circle cx="96" cy="337" r="16" fill="#fff" stroke="#0A0A50" stroke-width="6"/>
+<!-- right arm up with bell -->
+<path d="M312 262C362 262 372 226 368 184" fill="none" stroke="#0A0A50" stroke-width="25"/><path d="M312 262C362 262 372 226 368 184" fill="none" stroke="#1A1AC4" stroke-width="13"/>
+<path d="M326 138h84" stroke="#0A0A50" stroke-width="11"/><path d="M336 132c0-46 64-46 64 0z" fill="#FFD9A8" stroke="#0A0A50" stroke-width="6"/><path d="M368 97v-9" stroke="#0A0A50" stroke-width="7"/><circle cx="368" cy="84" r="6" fill="#FF2B2B" stroke="#0A0A50" stroke-width="5"/>
+<circle cx="368" cy="164" r="17" fill="#fff" stroke="#0A0A50" stroke-width="6"/>
+<g stroke="#FF2B2B" stroke-width="6"><path d="M318 92l-13-11M338 70l-7-16M398 70l7-16"/></g>
+</g></svg>
